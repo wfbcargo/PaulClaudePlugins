@@ -113,6 +113,7 @@ function cmdCheck() {
   }
 
   const result = check(model, files, { resolver: createResolver(model) });
+  for (const n of result.notices ?? []) process.stderr.write(`${n}\n`);
 
   // A scan that saw nothing must never read as a pass. If a full check found no
   // files at all, the map points somewhere the code isn't — that is a broken

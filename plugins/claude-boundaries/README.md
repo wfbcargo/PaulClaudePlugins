@@ -160,7 +160,10 @@ Self-contained, so a hook can run on a fresh clone with nothing installed:
   multi-line `import { … } from '…'` is. Both directions of that mistake are
   invisible: a missed import is a violation that passes, a hallucinated one is
   correct code that gets blocked. Where the project has `typescript` installed,
-  the compiler API is used instead — same output, better oracle.
+  the compiler API is used instead — same output, better oracle. TypeScript 7
+  (the native port) ships no JS compiler API; there the scanner is used, with a
+  one-line notice on stderr. Nothing is lost: `import type` / `export type` are
+  detected either way, so `type_imports: ignore` behaves the same.
 - **Resolution** handles relative paths, `tsconfig`/`jsconfig` `paths` aliases
   (following `extends`), and workspace package names from `pnpm-workspace.yaml`
   or package.json `workspaces`. Subpaths are stripped before lookup, so

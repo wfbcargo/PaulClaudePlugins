@@ -65,13 +65,49 @@ function loadTypeScript(root) {
   } catch { return null; }
 }
 
+// The parts of the compiler API `scanWithTypeScript` touches. TypeScript 7 is
+// the native (Go) port: its `typescript` package still resolves, but the JS
+// entry exports only `version`, so `ts.ScriptTarget.Latest` used to throw and
+// take the whole check down with it.
+const TS_API = ['createSourceFile', 'forEachChild', 'isImportDeclaration', 'isExportDeclaration',
+  'isStringLiteral', 'isCallExpression', 'isIdentifier'];
+const TS_ENUMS = ['ScriptTarget', 'ScriptKind', 'SyntaxKind'];
+
+/**
+ * Decide which TypeScript-family parser to use. Returns the module when it has
+ * the classic compiler API, else null plus a one-line notice saying why the
+ * built-in scanner is used instead. Nothing is lost by the fallback for this
+ * checker: the scanner reports the same imports, and marks `import type` /
+ * `export type` as type-only exactly as the compiler path does.
+ * @returns {{ ts: any, notice: string|null }}
+ */
+export function pickTypeScript(candidate) {
+  if (!candidate) return { ts: null, notice: null };
+  const missing = [
+    ...TS_API.filter((k) => typeof candidate[k] !== 'function'),
+    ...TS_ENUMS.filter((k) => !candidate[k] || typeof candidate[k] !== 'object'),
+  ];
+  if (!missing.length) return { ts: candidate, notice: null };
+  const version = typeof candidate.version === 'string' ? ` ${candidate.version}` : '';
+  return {
+    ts: null,
+    notice: `claude-boundaries: typescript${version} has no JS compiler API (missing ${missing[0]}` +
+      `${missing.length > 1 ? ` +${missing.length - 1}` : ''}); using the built-in scanner — ` +
+      'same findings, `import type` / `export type` still detected.',
+  };
+}
+
 /**
  * Check a set of files against the map.
  * @returns {{ findings: object[], warnings: object[], scanned: number, unresolved: object[] }}
  */
 export function check(model, files, options = {}) {
   const resolver = options.resolver ?? createResolver(model);
-  const ts = model.policy.language === 'python' ? null : (options.ts ?? loadTypeScript(model.root));
+  const picked = model.policy.language === 'python'
+    ? { ts: null, notice: null }
+    : pickTypeScript(options.ts === undefined ? loadTypeScript(model.root) : options.ts);
+  let ts = picked.ts;
+  const notices = picked.notice ? [picked.notice] : [];
   const findings = [];
   const warnings = [];
   const unresolved = [];
@@ -85,9 +121,19 @@ export function check(model, files, options = {}) {
     try { text = readFileSync(abs, 'utf8'); } catch { continue; }
     scanned += 1;
 
-    const imports = model.policy.language === 'python'
-      ? scanPy(text)
-      : (ts ? scanWithTypeScript(text, abs, ts) : scanTs(text));
+    let imports;
+    if (model.policy.language === 'python') imports = scanPy(text);
+    else if (ts) {
+      // A compiler that passed the shape test can still throw on a file (a
+      // partial shim, a future API change). Never let it crash the check:
+      // drop to the scanner for this file and every one after it.
+      try { imports = scanWithTypeScript(text, abs, ts); } catch (err) {
+        notices.push(`claude-boundaries: the typescript compiler API threw on ${file} ` +
+          `(${String(err?.message ?? err).split('\n')[0]}); using the built-in scanner from here on.`);
+        ts = null;
+        imports = scanTs(text);
+      }
+    } else imports = scanTs(text);
 
     for (const imp of imports) {
       const finding = judge(model, resolver, from, file, imp, unresolved);
@@ -107,7 +153,7 @@ export function check(model, files, options = {}) {
   }
 
   findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
-  return { findings, warnings, scanned, unresolved };
+  return { findings, warnings, scanned, unresolved, notices, parser: model.policy.language === 'python' ? 'python' : (ts ? 'typescript' : 'scanner') };
 }
 
 const finding = (rule, file, line, message, extra = {}) =>
