@@ -5,6 +5,11 @@ one before spawning implementation work; the `spec-audit` agent checks the
 implementation against it. Mark a spec `status: abandoned` at the top rather than
 deleting it, so future agents see the history.
 
+An epic is a spec file with `tier: epic` and a `specs:` line naming its specs.
+Closing a spec includes checking whether it closes its epic (ORCHESTRATION.md →
+*Closing a spec, and checking its epic*): when every spec on that line is
+`implemented` or `abandoned`, the user is asked whether the epic is done.
+
 ## Template
 
 ```markdown

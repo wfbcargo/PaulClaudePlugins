@@ -12,6 +12,11 @@ field updates for you or the user to apply.
 
 - Orphan worktrees or branches (no live unit owns them).
 - Wiki spec entries whose branch no longer exists.
+- A spec whose work is merged but whose `status:` is still open → propose
+  `implemented`. An epic whose listed `specs:` are all implemented or abandoned
+  while its own `status:` is still open → report it for the user to close
+  (ORCHESTRATION.md → *Closing a spec, and checking its epic*); never propose
+  the epic's new status yourself.
 - Stale `review-i<N>-pre` tags left by a loop that exited badly.
 - Stale `.review/` or `.work-log/` inside already-merged worktrees.
 - Rules with broken `Source:` links.
