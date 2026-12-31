@@ -606,6 +606,34 @@ Every branch created MUST be deleted after squash-merge or PR merge — no stale
 branches. Use `git -C .worktrees/<name> <cmd>` rather than `cd`-ing in.
 `.worktrees/` and `.work-log/` are gitignored; `.wiki/` is NOT — it's committed.
 
+### Closing a spec, and checking its epic
+
+A spec is closed when its work reaches its target branch (or ships, if the
+project's specs track shipping). Its orchestrator closes it in the same diff,
+or in the first wiki change after the merge:
+
+1. **The spec's status.** Set `status: implemented`, with the date and the PR
+   or commit. Move what is known but not fixed into the project's NEXT notes
+   rather than leaving it only in the spec.
+2. **Does this close the epic?** Find the epic whose `specs:` line names this
+   spec (`grep -l "specs:.*<id>" .wiki/specs/*.md`) and read every spec it
+   lists. `future_specs` do not hold an epic open; they are specs of their own.
+   - **Specs still open:** rewrite the epic's `status:` line to what is true now
+     (which specs are done, which is next). A status line that still says
+     "round 1" after the last spec merged is drift.
+   - **Every spec implemented or abandoned:** check what the epic owns that no
+     single spec does: decisions it said to record, threat or rule rows, a proof
+     across specs, open questions it carried. Tell the user which are done and
+     which are not, and ask whether the epic is closed. On yes, set the epic's
+     `status: implemented`, add a short **As built** section (what shipped, where,
+     what was left as NEXT), and refresh the graph index. Never close an epic
+     without asking: what "done" means for an epic is the user's call.
+3. **The idea.** If the spec or epic changes what its idea says about itself
+   (maturity, open questions), update `ideas/<slug>.md` in the same diff.
+
+The state-doctor treats an epic whose specs are all implemented but whose own
+status is still open as drift, and reports it.
+
 ---
 
 ## SUB-AGENT SPAWN TEMPLATE (mandatory)

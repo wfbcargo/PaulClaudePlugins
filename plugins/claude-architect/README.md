@@ -213,10 +213,19 @@ orchestrators are rare. Then lower `MAX_REVIEW_ITERATIONS` and
 
 ## Status
 
-`0.10.0`. Extracted from a real project's `.claude/` setup. The agents and the
+`0.10.1`. Extracted from a real project's `.claude/` setup. The agents and the
 protocol are what the author actually runs; the model tiers are pinned to the
 *design* (silent-failure roles on the top tier, everything else bounded) and are
 meant to be remapped to whatever models you have.
+
+### What changed in 0.10.1
+
+- **Closing a spec checks its epic.** A spec's close-out now finds the epic
+  that lists it. If specs remain, the epic's status line is brought up to date;
+  if every spec is implemented or abandoned, the orchestrator checks what the
+  epic itself owes (decisions, threat rows, a cross-spec proof), and asks the
+  user whether to close it. The state-doctor reports an epic left open after
+  its last spec.
 
 ### What changed in 0.10.0
 
